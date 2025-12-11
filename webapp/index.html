@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinVision - Your Financial Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a6cf7;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --light-bg: #f8f9fa;
+            --dark-bg: #343a40;
+            --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--light-bg);
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: white;
+            box-shadow: var(--card-shadow);
+            padding: 15px 0;
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .dashboard-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--dark-bg);
+            margin: 0;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: var(--card-shadow);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--dark-bg);
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .portfolio-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .summary-item {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .summary-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin: 5px 0;
+        }
+        
+        .summary-label {
+            font-size: 14px;
+            color: var(--secondary-color);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .positive {
+            color: var(--success-color);
+        }
+        
+        .negative {
+            color: var(--danger-color);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: var(--secondary-color);
+        }
+        
+        @media (max-width: 768px) {
+            .portfolio-summary {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">FinVision</div>
+                <div>
+                    <span id="current-date"></span>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="dashboard-header">
+            <h1 class="dashboard-title">Financial Dashboard</h1>
+            <div>
+                <button id="refresh-btn" class="btn">🔄 Refresh</button>
+            </div>
+        </div>
+        
+        <div class="portfolio-summary">
+            <div class="summary-item">
+                <div class="summary-label">Total Value</div>
+                <div class="summary-value" id="total-value">$--</div>
+                <div class="summary-change" id="total-change">--% (--)</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Today's Change</div>
+                <div class="summary-value" id="daily-change">$--</div>
+                <div class="summary-change" id="daily-change-pct">--%</div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Risk Level</div>
+                <div class="summary-value" id="risk-level">--</div>
+                <div class="summary-change">Alignment: <span id="alignment-score">--</span></div>
+            </div>
+            <div class="summary-item">
+                <div class="summary-label">Goals</div>
+                <div class="summary-value" id="goal-progress">--</div>
+                <div class="summary-change">On track: <span id="on-track">--</span></div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <h3 class="card-title">Portfolio Performance</h3>
+                    <div class="chart-container">
+                        <canvas id="performance-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card">
+                    <h3 class="card-title">Asset Allocation</h3>
+                    <div class="chart-container">
+                        <canvas id="allocation-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3 class="card-title">Your Portfolio</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Asset</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Value</th>
+                            <th>Allocation</th>
+                            <th>24h Change</th>
+                        </tr>
+                    </thead>
+                    <tbody id="portfolio-table-body">
+                        <tr>
+                            <td colspan="6" class="loading">Loading portfolio data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <h3 class="card-title">Recommendations</h3>
+                    <div id="recommendations">
+                        <p>Loading recommendations...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <h3 class="card-title">Recent Activity</h3>
+                    <div id="recent-activity">
+                        <p>Loading recent activity...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Set current date
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+        
+        // Charts
+        let performanceChart, allocationChart;
+        
+        // API URL - in a real app, this would be configurable
+        const API_BASE_URL = 'http://localhost:8000/api';
+        
+        // Format currency
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+        
+        // Format percentage
+        function formatPercent(value) {
+            return value.toFixed(2) + '%';
+        }
+        
+        // Get random color
+        function getRandomColor() {
+            const letters = '0123456789ABCDEF';
+            let color = '#';
+            for (let i = 0; i < 6; i++) {
+                color += letters[Math.floor(Math.random() * 16)];
+            }
+            return color;
+        }
+        
+        // Initialize performance chart
+        function initPerformanceChart(labels, data) {
+            const ctx = document.getElementById('performance-chart').getContext('2d');
+            
+            if (performanceChart) {
+                performanceChart.destroy();
+            }
+            
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Portfolio Value',
+                        data: data,
+                        borderColor: '#4a6cf7',
+                        backgroundColor: 'rgba(74, 108, 247, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+        
+        // Initialize allocation chart
+        function initAllocationChart(labels, data, colors) {
+            const ctx = document.getElementById('allocation-chart').getContext('2d');
+            
+            if (allocationChart) {
+                allocationChart.destroy();
+            }
+            
+            allocationChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${percentage}% (${formatCurrency(value)})`;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+        
+        // Update portfolio table
+        function updatePortfolioTable(portfolio) {
+            const tbody = document.getElementById('portfolio-table-body');
+            if (!portfolio || portfolio.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="loading">No assets found in your portfolio.</td></tr>';
+                return;
+            }
+            
+            let html = '';
+            portfolio.forEach(asset => {
+                const change = asset.change_24h || 0;
+                const changeClass = change >= 0 ? 'positive' : 'negative';
+                const changeSign = change >= 0 ? '+' : '';
+                
+                html += `
+                    <tr>
+                        <td><strong>${asset.asset}</strong></td>
+                        <td>${asset.qty}</td>
+                        <td>${formatCurrency(asset.price || asset.value / asset.qty)}</td>
+                        <td>${formatCurrency(asset.value)}</td>
+                        <td>${asset.allocation ? asset.allocation.toFixed(1) + '%' : '--'}</td>
+                        <td class="${changeClass}">${changeSign}${change}%</td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+        
+        // Update recommendations
+        function updateRecommendations(insights) {
+            const container = document.getElementById('recommendations');
+            if (!insights || !insights.suggestions || insights.suggestions.length === 0) {
+                container.innerHTML = '<p>No recommendations available at this time.</p>';
+                return;
+            }
+            
+            let html = '<ul style="padding-left: 20px; margin: 0;">';
+            insights.suggestions.forEach(suggestion => {
+                html += `<li style="margin-bottom: 8px;">${suggestion}</li>`;
+            });
+            html += '</ul>';
+            
+            container.innerHTML = html;
+        }
+        
+        // Update recent activity
+        function updateRecentActivity(activities) {
+            const container = document.getElementById('recent-activity');
+            if (!activities || activities.length === 0) {
+                container.innerHTML = '<p>No recent activity.</p>';
+                return;
+            }
+            
+            let html = '<ul style="padding-left: 20px; margin: 0;">';
+            activities.forEach(activity => {
+                const date = new Date(activity.timestamp).toLocaleString();
+                html += `
+                    <li style="margin-bottom: 8px;">
+                        <div><strong>${activity.action}</strong></div>
+                        <div style="font-size: 0.9em; color: #666;">${date}</div>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+            
+            container.innerHTML = html;
+        }
+        
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                // In a real app, you would make API calls to your backend
+                // For now, we'll use mock data
+                
+                // Mock portfolio data
+                const portfolioData = {
+                    portfolio: [
+                        { asset: 'AAPL', qty: 10, value: 2000, allocation: 30, price: 200, change_24h: 1.5 },
+                        { asset: 'TSLA', qty: 5, value: 1200, allocation: 18, price: 240, change_24h: -2.3 },
+                        { asset: 'GOOGL', qty: 3, value: 3500, allocation: 52, price: 1166.67, change_24h: 0.8 },
+                    ],
+                    total_value: 6700,
+                    daily_change: 45.50,
+                    daily_change_pct: 0.68,
+                    risk_level: 'Moderate',
+                    alignment_score: 72
+                };
+                
+                // Mock growth data
+                const growthData = [
+                    { date: '2025-01-01', value: 5000 },
+                    { date: '2025-02-01', value: 5200 },
+                    { date: '2025-03-01', value: 5400 },
+                    { date: '2025-04-01', value: 5800 },
+                    { date: '2025-05-01', value: 6100 },
+                    { date: '2025-06-01', value: 6300 },
+                    { date: '2025-07-01', value: 6500 },
+                    { date: '2025-08-01', value: 6700 },
+                ];
+                
+                // Mock insights
+                const insights = {
+                    alignment_score: 72,
+                    risk_level: 'Moderate',
+                    suggestions: [
+                        'Consider increasing equity exposure',
+                        'Diversify more across sectors',
+                        'Rebalance portfolio to target allocation'
+                    ]
+                };
+                
+                // Mock recent activity
+                const recentActivity = [
+                    { action: 'Portfolio updated with new transactions', timestamp: '2025-12-09T10:30:00Z' },
+                    { action: 'New recommendation available: Rebalance portfolio', timestamp: '2025-12-08T15:45:00Z' },
+                    { action: 'Goal updated: Retirement target increased', timestamp: '2025-12-07T09:15:00Z' }
+                ];
+                
+                // Update UI with data
+                document.getElementById('total-value').textContent = formatCurrency(portfolioData.total_value);
+                document.getElementById('daily-change').textContent = formatCurrency(portfolioData.daily_change);
+                document.getElementById('daily-change-pct').textContent = `${portfolioData.daily_change_pct}%`;
+                document.getElementById('risk-level').textContent = portfolioData.risk_level;
+                document.getElementById('alignment-score').textContent = `${portfolioData.alignment_score}/100`;
+                document.getElementById('goal-progress').textContent = 'On Track';
+                document.getElementById('on-track').textContent = 'Yes';
+                
+                // Initialize charts
+                const labels = growthData.map(item => item.date);
+                const values = growthData.map(item => item.value);
+                
+                const allocationLabels = portfolioData.portfolio.map(item => item.asset);
+                const allocationValues = portfolioData.portfolio.map(item => item.value);
+                const allocationColors = allocationLabels.map(() => getRandomColor());
+                
+                initPerformanceChart(labels, values);
+                initAllocationChart(allocationLabels, allocationValues, allocationColors);
+                
+                // Update tables and other components
+                updatePortfolioTable(portfolioData.portfolio);
+                updateRecommendations(insights);
+                updateRecentActivity(recentActivity);
+                
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+                alert('Failed to load dashboard data. Please try again later.');
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('refresh-btn').addEventListener('click', loadDashboardData);
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', loadDashboardData);
+    </script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+You are assisting in building Phase 1 of a multimodal fintech system named FinVision.
+Your job is to generate a complete, running, end-to-end project skeleton with dummy logic, ensuring all modules connect properly.
+
+Follow these instructions strictly:
+
+1. GOAL OF PHASE 1
+
+Build a fully integrated pipeline with dummy outputs, NOT real ML:
+
+Telegram Bot → FastAPI Backend → Agents → Dashboard
+This must run successfully without any external dependencies beyond standard Python libraries + FastAPI + requests + python-telegram-bot.
+
+2. OVERALL PROJECT STRUCTURE TO GENERATE
+
+Create this EXACT directory structure inside the current project:
+
+FinVision/
+  ├── backend/
+  │   ├── main.py
+  │   ├── routes/
+  │   │   ├── upload.py
+  │   │   ├── goals.py
+  │   │   ├── insights.py
+  │   │   └── dashboard.py
+  │   ├── agents/
+  │   │   ├── vision_agent.py
+  │   │   ├── goal_agent.py
+  │   │   ├── risk_agent.py
+  │   │   └── rebalance_agent.py
+  │   ├── db/
+  │   │   ├── models.py
+  │   │   └── db.py
+  │   └── utils/
+  │       └── helpers.py
+  ├── telegram_bot/
+  │   └── bot.py
+  ├── webapp/
+  │   ├── index.html
+  │   └── static/
+  ├── README.md
+  ├── requirements.txt
+  └── .env.example
+
+
+Do NOT modify the structure.
+
+Every file must contain import-safe, runnable placeholder code.
+
+3. BACKEND REQUIREMENTS
+main.py
+
+Create FastAPI app
+
+Include routes from all route files
+
+Add /health endpoint returning { "status": "ok" }
+
+Must run using: uvicorn backend.main:app --reload
+
+Routes (4 files)
+
+Each route must:
+
+Receive request
+
+Call appropriate agent
+
+Return dummy JSON
+
+/upload
+
+Accept PDF/image
+
+Forward to VisionPortfolioParser dummy agent
+
+Return:
+
+{
+  "portfolio": [
+    {"asset": "AAPL", "qty": 10, "value": 2000},
+    {"asset": "TSLA", "qty": 5, "value": 1200}
+  ]
+}
+
+/goals
+
+Accept text goal
+
+Return structured dummy goal:
+
+{ "goal_type": "Wealth Growth", "duration_years": 5 }
+
+/insights
+
+Return:
+
+{
+ "alignment_score": 72,
+ "risk_level": "Moderate",
+ "suggestions": ["Increase equity exposure", "Reduce gold concentration"]
+}
+
+/dashboard-data
+
+Return dummy portfolio, dummy growth graph points, dummy allocation.
+
+4. AGENTS (LangGraph-ready placeholders)
+
+Each agent returns deterministic placeholder JSON.
+
+vision_agent.py
+
+Provide:
+parse_portfolio(file) → returns static JSON
+
+goal_agent.py
+
+extract_goals(text) → returns static structured goal
+
+risk_agent.py
+
+align(portfolio, goals) → returns dummy alignment score (72)
+
+rebalance_agent.py
+
+rebalance(portfolio) → returns static actions list
+
+5. DATABASE LAYER (dummy)
+db/models.py
+
+Create placeholder classes:
+UserProfile, Portfolio, Insights (empty or minimal)
+
+db/db.py
+
+Provide dummy save and load functions:
+def save(item): print("Saved:", item)
+def load(id): return {"dummy": True}
+
+No real DB integration.
+
+6. TELEGRAM BOT
+
+Inside telegram_bot/bot.py:
+
+Use python-telegram-bot v20+
+
+Add commands: /start, /dashboard, /upload, /goal
+
+/dashboard sends the web-app link
+
+/upload sends file to backend /upload
+
+/goal sends user text to backend /goals
+
+Backend URL must come from .env file.
+
+Bot must run independently using:
+python telegram_bot/bot.py
+
+7. WEBAPP (STATIC, SIMPLE)
+
+Create index.html with:
+
+Dummy portfolio table
+
+Dummy allocation pie chart placeholder
+
+Dummy growth graph placeholder
+
+Fetch /dashboard-data and print JSON on page for now
+
+No React needed for Phase 1.
+
+8. ENV + REQUIREMENTS
+
+.env.example must contain:
+
+BOT_TOKEN=YOUR_TELEGRAM_BOT_TOKEN
+BACKEND_URL=http://localhost:8000
+
+
+requirements.txt must include:
+
+fastapi
+uvicorn
+python-telegram-bot==20.7
+requests
+python-dotenv
+
+9. FINAL VALIDATION BEFORE GENERATING
+
+Before writing any code:
+
+Validate imports across all files
+
+Ensure no missing module references
+
+Ensure the whole skeleton can be run with:
+
+Backend: uvicorn backend.main:app --reload
+
+Bot: python telegram_bot/bot.py
+
+Dashboard: open index.html
+
+10. OUTPUT EXPECTATION
+
+You must generate:
+
+✔ All folders and files
+✔ Fully runnable dummy backend
+✔ Fully connected Telegram bot
+✔ Dashboard scaffold
+✔ All placeholder agents
+✔ Clean imports
+✔ No syntax errors
+
+Stop after creating the full project.
